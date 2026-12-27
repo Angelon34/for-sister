@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HappyBirthday.exe — Сестрёнка</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #07090e;
+      color: #e6edf3;
+      font-family: 'Courier New', Courier, monospace;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      user-select: none;
+    }
+
+    canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .terminal {
+      position: relative;
+      z-index: 10;
+      width: 92%;
+      max-width: 680px;
+      background: rgba(13, 17, 23, 0.88);
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      box-shadow: 0 0 35px rgba(255, 77, 148, 0.25), 0 0 15px rgba(0, 255, 170, 0.12);
+      backdrop-filter: blur(8px);
+      overflow: hidden;
+    }
+
+    .terminal-header {
+      background: #161b22;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid #30363d;
+    }
+
+    .dots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .dot.red { background: #ff5f56; }
+    .dot.yellow { background: #ffbd2e; }
+    .dot.green { background: #27c93f; }
+
+    .title {
+      margin-left: auto;
+      margin-right: auto;
+      font-size: 13px;
+      color: #8b949e;
+      letter-spacing: 0.5px;
+    }
+
+    .terminal-body {
+      padding: 24px;
+      font-size: 15px;
+      line-height: 1.65;
+      min-height: 300px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .code-line {
+      margin-bottom: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .kw { color: #ff7b72; }
+    .fn { color: #d2a8ff; }
+    .str { color: #a5d6ff; }
+    .num { color: #79c0ff; }
+    .cmt { color: #8b949e; font-style: italic; }
+    .ok { color: #3fb950; font-weight: bold; }
+
+    .cursor {
+      display: inline-block;
+      width: 9px;
+      height: 17px;
+      background: #ff4d94;
+      vertical-align: middle;
+      animation: blink 0.8s infinite;
+    }
+
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .card {
+      display: none;
+      margin-top: 20px;
+      padding: 22px;
+      border: 1px solid rgba(255, 77, 148, 0.55);
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(255, 77, 148, 0.14), rgba(121, 192, 255, 0.09));
+      text-align: center;
+      animation: fadeIn 0.8s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .card h1 {
+      font-size: 23px;
+      color: #ff66a3;
+      text-shadow: 0 0 12px rgba(255, 77, 148, 0.6);
+      margin-bottom: 12px;
+    }
+
+    .card p {
+      font-size: 15px;
+      color: #e6edf3;
+      margin-bottom: 18px;
+      line-height: 1.55;
+    }
+
+    .btn {
+      background: linear-gradient(90deg, #ff4d94, #ff758f);
+      color: #fff;
+      border: none;
+      padding: 12px 24px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 0 15px rgba(255, 77, 148, 0.5);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .btn:hover {
+      transform: scale(1.04);
+      box-shadow: 0 0 22px rgba(255, 77, 148, 0.85);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="bgCanvas"></canvas>
+
+  <div class="terminal">
+    <div class="terminal-header">
+      <div class="dots">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+      </div>
+      <div class="title">bash — happy_birthday_sister.js</div>
+    </div>
+
+    <div class="terminal-body" id="terminalBody">
+      <div id="codeContainer"></div><span class="cursor" id="cursor"></span>
+
+      <div class="card" id="finalCard">
+        <h1>&lt;С Днём Рождения, Сестрёнка! 🎂/&gt;</h1>
+        <p>
+          Новая версия тебя успешно установлена! 🚀<br>
+          Пусть каждый день приносит крутые эмоции, верных друзей, море улыбок и исполнение всех желаний. Будь самой счастливой! ❤️
+        </p>
+        <button class="btn" id="boomBtn">Задуть свечи и запустить салют 🎉</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    const chars = '01{}[]()<>;=+-*/&|!#HBD❤★🎂';
+    const fontSize = 15;
+    let columns = Math.floor(width / fontSize);
+    let drops = Array(columns).fill(1);
+
+    const particles = [];
+
+    function spawnFirework(x, y) {
+      const colors = ['#ff4d94', '#00f5d4', '#fee440', '#9b5de5', '#ff758f', '#79c0ff'];
+      for (let i = 0; i < 48; i++) {
+        const angle = (Math.PI * 2 * i) / 48 + (Math.random() - 0.5) * 0.2;
+        const speed = 2 + Math.random() * 5.2;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          size: 2 + Math.random() * 3
+        });
+      }
+    }
+
+    function drawCanvas() {
+      ctx.fillStyle = 'rgba(7, 9, 14, 0.14)';
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.font = fontSize + 'px monospace';
+      for (let i = 0; i < drops.length; i++) {
+        const text = chars[Math.floor(Math.random() * chars.length)];
+        ctx.fillStyle = (text === '❤' || text === '★' || text === '🎂') ? '#ff4d94' : 'rgba(0, 255, 170, 0.28)';
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+        if (drops[i] * fontSize > height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.06;
+        p.alpha -= 0.016;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(drawCanvas);
+    }
+
+    drawCanvas();
+
+    const scriptLines = [
+      { html: '<span class="cmt">// Запуск модуля HappyBirthday v2.0...</span>' },
+      { html: '<span class="kw">const</span> birthdayGirl = <span class="fn">getBestSister</span>();' },
+      { html: 'birthdayGirl.<span class="fn">upgradeLevel</span>(<span class="num">+1</span>); <span class="cmt">// Новый год жизни!</span>' },
+      { html: '<span class="kw">const</span> gifts = [<span class="str">"Счастье"</span>, <span class="str">"Удача"</span>, <span class="str">"Любовь"</span>, <span class="str">"Исполнение мечт"</span>];' },
+      { html: '<span class="fn">delete</span> bugs; <span class="fn">delete</span> badMood;' },
+      { html: '<span class="ok">[✔] Обновление успешно! С Днём Рождения!</span>' }
+    ];
+
+    const codeContainer = document.getElementById('codeContainer');
+    const finalCard = document.getElementById('finalCard');
+    const cursor = document.getElementById('cursor');
+    let lineIdx = 0;
+
+    function typeNextLine() {
+      if (lineIdx < scriptLines.length) {
+        const div = document.createElement('div');
+        div.className = 'code-line';
+        div.innerHTML = scriptLines[lineIdx].html;
+        codeContainer.appendChild(div);
+        lineIdx++;
+        setTimeout(typeNextLine, 550);
+      } else {
+        cursor.style.display = 'none';
+        finalCard.style.display = 'block';
+        spawnFirework(width * 0.3, height * 0.35);
+        setTimeout(() => spawnFirework(width * 0.7, height * 0.35), 250);
+        setTimeout(() => spawnFirework(width * 0.5, height * 0.25), 500);
+      }
+    }
+
+    setTimeout(typeNextLine, 400);
+
+    document.getElementById('boomBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      for (let i = 0; i < 5; i++) {
+        setTimeout(() => {
+          spawnFirework(
+            width * (0.15 + Math.random() * 0.7),
+            height * (0.2 + Math.random() * 0.5)
+          );
+        }, i * 160);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      spawnFirework(e.clientX, e.clientY);
+    });
+  </script>
+</body>
+</html>
